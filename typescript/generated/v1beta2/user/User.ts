@@ -254,8 +254,8 @@ export interface components {
             email: string;
             /** @description User's first name */
             firstName: string;
-            /** @description User's last name */
-            lastName: string;
+            /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+            lastName?: string;
             /**
              * Format: uri
              * @description URL to user's avatar image
@@ -529,6 +529,86 @@ export interface components {
              */
             deletedAt?: string | null;
         };
+        /** @description The signed-in user as a hosted MCP tool returns them (the `outputSchema` of getUser): a projection of User that keeps the user's id and name, the selected organization and the organization memberships with role names, and drops every other personal detail (email, avatar, bio, location, socials, login and terms times, provider) and every other preference (dashboards, Grafana and Prometheus settings and their URLs, remote provider preferences). */
+        UserIdentity: {
+            /**
+             * Format: uuid
+             * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
+             */
+            id: string;
+            /** @description User's first name. */
+            firstName: string;
+            /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+            lastName?: string;
+            /** @description The one preference UserIdentity carries: the organization the user last selected. */
+            preferences?: {
+                /**
+                 * Format: uuid
+                 * @description The organization the user last selected; the call acts in it when no organization is named and the user is still a live member of it.
+                 */
+                selectedOrganizationId?: string;
+            };
+            /** @description The organizations the user is a live member of, each with the names of the user's roles in it. */
+            organizations?: {
+                /** @description Organization memberships with the user's role names. null means the memberships were not measured: the read failed, so the list is unknown. An empty array is a measured absence of memberships. */
+                organizationsWithRoles?: {
+                    /**
+                     * Format: uuid
+                     * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
+                     */
+                    id: string;
+                    /** @description Name of the organization. */
+                    name: string;
+                    /** @description Human readable description of the organization. */
+                    description?: string;
+                    /** @description Names of the roles assigned to the user within this organization. Free-form, user-generated role names; not a fixed enumeration. */
+                    roleNames: string[];
+                }[] | null;
+                /** @description Number of organization memberships. null means the count was not measured. */
+                totalCount?: number | null;
+            };
+        };
+        /** @description The one preference UserIdentity carries: the organization the user last selected. */
+        UserIdentityPreferences: {
+            /**
+             * Format: uuid
+             * @description The organization the user last selected; the call acts in it when no organization is named and the user is still a live member of it.
+             */
+            selectedOrganizationId?: string;
+        };
+        /** @description The organizations the user is a live member of, each with the names of the user's roles in it. */
+        UserIdentityOrganizations: {
+            /** @description Organization memberships with the user's role names. null means the memberships were not measured: the read failed, so the list is unknown. An empty array is a measured absence of memberships. */
+            organizationsWithRoles?: {
+                /**
+                 * Format: uuid
+                 * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
+                 */
+                id: string;
+                /** @description Name of the organization. */
+                name: string;
+                /** @description Human readable description of the organization. */
+                description?: string;
+                /** @description Names of the roles assigned to the user within this organization. Free-form, user-generated role names; not a fixed enumeration. */
+                roleNames: string[];
+            }[] | null;
+            /** @description Number of organization memberships. null means the count was not measured. */
+            totalCount?: number | null;
+        };
+        /** @description One organization the user is a member of, with the names of the user's roles in it: a projection of OrganizationWithRoles that drops the location, owner and timestamps. */
+        OrganizationMembership: {
+            /**
+             * Format: uuid
+             * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
+             */
+            id: string;
+            /** @description Name of the organization. */
+            name: string;
+            /** @description Human readable description of the organization. */
+            description?: string;
+            /** @description Names of the roles assigned to the user within this organization. Free-form, user-generated role names; not a fixed enumeration. */
+            roleNames: string[];
+        };
         /** @description An organization the user is a member of, together with the names of the roles assigned to that user within the organization. Returned as an item of User.organizations.organizationsWithRoles. The role names are dynamic, user-generated values (no fixed enumeration). */
         OrganizationWithRoles: {
             /**
@@ -642,8 +722,8 @@ export interface components {
                 email: string;
                 /** @description User's first name */
                 firstName: string;
-                /** @description User's last name */
-                lastName: string;
+                /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+                lastName?: string;
                 /**
                  * Format: uri
                  * @description URL to user's avatar image
@@ -916,8 +996,8 @@ export interface components {
                 email: string;
                 /** @description User's first name */
                 firstName: string;
-                /** @description User's last name */
-                lastName: string;
+                /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+                lastName?: string;
                 /**
                  * Format: uri
                  * @description URL to user's avatar image
@@ -1618,6 +1698,35 @@ export interface components {
                 "text/plain": string;
             };
         };
+        /** @description Conflict - the call needs an organization, none was named, and more than one of the caller's organizations qualifies. Pass one of `choices[].id` as `X-Current-Orgid` (the `organizationId` tool argument). The body's `code` is `organization_selection_required`. */
+        OrganizationSelectionRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /**
+                     * @description Machine-readable reason. Always `organization_selection_required` for this body.
+                     * @enum {string}
+                     */
+                    code: "organization_selection_required";
+                    /** @description The sentence the caller is shown. */
+                    message: string;
+                    /** @description The caller's own live organizations the call could act in. Pass one `id` as `X-Current-Orgid`. */
+                    choices: {
+                        /**
+                         * Format: uuid
+                         * @description Organization ID.
+                         */
+                        id: string;
+                        /** @description Name of the organization. */
+                        name: string;
+                        /** @description Description of the organization. */
+                        description: string;
+                    }[];
+                };
+            };
+        };
         /** @description Deletion preconditions were not met. Returned when the target organization is the shared Layer5 provider organization, has an active paid subscription, the caller is not its sole active member, the typed organizationNameConfirmation did not match, or destruction of shared resources was required but not confirmed. */
         AccountDeletionConflict: {
             headers: {
@@ -1629,7 +1738,7 @@ export interface components {
         };
     };
     parameters: {
-        /** @description Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, the caller's selected organization applies. */
+        /** @description Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, a path or query `orgId` the operation takes names the organization when sent; otherwise the caller's selected organization applies when it is not nil; otherwise the server defaults among the caller's live organizations, using the only one when exactly one qualifies. When the call needs an acting organization and several qualify, an operation that declares the OrganizationSelectionRequired response answers 409 `organization_selection_required`. The resolution order is in docs/mcp-operation-contract.md, the organization selector. */
         currentOrgId: string;
         /** @description User ID */
         id: string;
@@ -1723,8 +1832,8 @@ export interface operations {
                             email: string;
                             /** @description User's first name */
                             firstName: string;
-                            /** @description User's last name */
-                            lastName: string;
+                            /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+                            lastName?: string;
                             /**
                              * Format: uri
                              * @description URL to user's avatar image
@@ -2052,8 +2161,8 @@ export interface operations {
                         email: string;
                         /** @description User's first name */
                         firstName: string;
-                        /** @description User's last name */
-                        lastName: string;
+                        /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+                        lastName?: string;
                         /**
                          * Format: uri
                          * @description URL to user's avatar image
@@ -2347,7 +2456,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, the caller's selected organization applies. */
+                /** @description Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, a path or query `orgId` the operation takes names the organization when sent; otherwise the caller's selected organization applies when it is not nil; otherwise the server defaults among the caller's live organizations, using the only one when exactly one qualifies. When the call needs an acting organization and several qualify, an operation that declares the OrganizationSelectionRequired response answers 409 `organization_selection_required`. The resolution order is in docs/mcp-operation-contract.md, the organization selector. */
                 "X-Current-Orgid"?: string;
             };
             path?: never;
@@ -2389,8 +2498,8 @@ export interface operations {
                         email: string;
                         /** @description User's first name */
                         firstName: string;
-                        /** @description User's last name */
-                        lastName: string;
+                        /** @description User's last name. Absent for a member whose identity provider supplies none (for example an SSO member). */
+                        lastName?: string;
                         /**
                          * Format: uri
                          * @description URL to user's avatar image
@@ -2658,6 +2767,35 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Conflict - the call needs an organization, none was named, and more than one of the caller's organizations qualifies. Pass one of `choices[].id` as `X-Current-Orgid` (the `organizationId` tool argument). The body's `code` is `organization_selection_required`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Machine-readable reason. Always `organization_selection_required` for this body.
+                         * @enum {string}
+                         */
+                        code: "organization_selection_required";
+                        /** @description The sentence the caller is shown. */
+                        message: string;
+                        /** @description The caller's own live organizations the call could act in. Pass one `id` as `X-Current-Orgid`. */
+                        choices: {
+                            /**
+                             * Format: uuid
+                             * @description Organization ID.
+                             */
+                            id: string;
+                            /** @description Name of the organization. */
+                            name: string;
+                            /** @description Description of the organization. */
+                            description: string;
+                        }[];
+                    };
                 };
             };
             /** @description Internal server error */

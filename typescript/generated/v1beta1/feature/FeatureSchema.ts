@@ -259,7 +259,10 @@ const FeatureSchema: Record<string, unknown> = {
                           "BlowhornPlatformSlack",
                           "BlowhornPlatformBluesky",
                           "BlowhornPlatformGitHub",
-                          "BlowhornPlatformBlog"
+                          "BlowhornPlatformBlog",
+                          "SchedulesPerDay",
+                          "ContentItemsPerDay",
+                          "PendingMediaUploadsPerMember"
                         ],
                         "x-enumDescriptions": {
                           "ComponentsInDesign": "Maximum number of components in a single design; 999999999999 is unlimited.",
@@ -279,7 +282,33 @@ const FeatureSchema: Record<string, unknown> = {
                           "BlowhornPlatformSlack": "The client may publish to Slack; granted when quantity is greater than 0.",
                           "BlowhornPlatformBluesky": "The client may publish to Bluesky; granted when quantity is greater than 0.",
                           "BlowhornPlatformGitHub": "The client may publish to GitHub; granted when quantity is greater than 0.",
-                          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0."
+                          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0.",
+                          "SchedulesPerDay": "Maximum number of schedules an organization may create per UTC day, counting every create since UTC midnight (deleted schedules included) by whoever made it; 999999999999 is unlimited.",
+                          "ContentItemsPerDay": "Maximum number of content items an organization may create per UTC day, counting every create since UTC midnight (deleted items included) by whoever made it; 999999999999 is unlimited.",
+                          "PendingMediaUploadsPerMember": "Maximum number of pending media uploads a member may hold in an organization at once, counting those started by any caller acting for the member; 999999999999 is unlimited."
+                        },
+                        "x-enumTitles": {
+                          "ComponentsInDesign": "Components per design",
+                          "RelationshipsInDesign": "Relationships per design",
+                          "DesignsInWorkspace": "Designs per workspace",
+                          "WorkspacesInOrganization": "Workspaces per organization",
+                          "ImageSizeInDesign": "Image size in a design",
+                          "SizePerDesign": "Size of a design",
+                          "BlowhornProfiles": "Blowhorn posting profiles",
+                          "BlowhornBrowserAutomation": "Blowhorn browser automation",
+                          "BlowhornScheduler": "Blowhorn scheduled publishing",
+                          "BlowhornDevicesPerSeat": "Blowhorn devices per seat",
+                          "BlowhornPlatformLinkedIn": "Blowhorn publishing to LinkedIn",
+                          "BlowhornPlatformX": "Blowhorn publishing to X",
+                          "BlowhornPlatformReddit": "Blowhorn publishing to Reddit",
+                          "BlowhornPlatformHackerNews": "Blowhorn publishing to Hacker News",
+                          "BlowhornPlatformSlack": "Blowhorn publishing to Slack",
+                          "BlowhornPlatformBluesky": "Blowhorn publishing to Bluesky",
+                          "BlowhornPlatformGitHub": "Blowhorn publishing to GitHub",
+                          "BlowhornPlatformBlog": "Blowhorn publishing to a blog",
+                          "SchedulesPerDay": "Schedules created per day",
+                          "ContentItemsPerDay": "Content items created per day",
+                          "PendingMediaUploadsPerMember": "Pending media uploads per member"
                         }
                       },
                       "quantity": {
@@ -367,12 +396,13 @@ const FeatureSchema: Record<string, unknown> = {
           "Features"
         ],
         "summary": "Get the active features entitled to an organization through its subscriptions",
-        "description": "Returns the features the organization's active subscriptions entitle it to. When `X-Current-Orgid` is also sent, it must name the same organization as `orgId`; a mismatch is refused with a 400 (the organization selector in docs/mcp-operation-contract.md). When `X-Current-Orgid` is omitted, `orgId` must name the organization the call acts in (the session's selected organization); a mismatch is refused with a 403.\n",
+        "description": "Returns the features the organization's active subscriptions entitle it to. When `X-Current-Orgid` is also sent, it must name the same organization as `orgId`; a mismatch is refused with a 400 (the organization selector in docs/mcp-operation-contract.md). When `X-Current-Orgid` is omitted, the path `orgId` names the acting organization (subject to the live-membership rule) and does not have to equal a selected organization.\n",
         "operationId": "getFeaturesByOrganization",
         "x-mcp": {
           "expose": true,
           "title": "Get the features of an organization",
-          "scope": "account:read"
+          "scope": "account:read",
+          "description": "Read-only. Returns the features the organization's active subscriptions entitle it to. When `X-Current-Orgid` is also sent, it must name the same organization as `orgId`; a mismatch is refused with a 400 (the organization selector in docs/mcp-operation-contract.md). When `X-Current-Orgid` is omitted, the path `orgId` names the acting organization (subject to the live-membership rule) and does not have to equal a selected organization."
         },
         "parameters": [
           {
@@ -394,7 +424,7 @@ const FeatureSchema: Record<string, unknown> = {
             "name": "X-Current-Orgid",
             "in": "header",
             "required": false,
-            "description": "Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, the caller's selected organization applies.",
+            "description": "Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, a path or query `orgId` the operation takes names the organization when sent; otherwise the caller's selected organization applies when it is not nil; otherwise the server defaults among the caller's live organizations, using the only one when exactly one qualifies. When the call needs an acting organization and several qualify, an operation that declares the OrganizationSelectionRequired response answers 409 `organization_selection_required`. The resolution order is in docs/mcp-operation-contract.md, the organization selector.",
             "schema": {
               "type": "string",
               "minLength": 36,
@@ -603,7 +633,10 @@ const FeatureSchema: Record<string, unknown> = {
                           "BlowhornPlatformSlack",
                           "BlowhornPlatformBluesky",
                           "BlowhornPlatformGitHub",
-                          "BlowhornPlatformBlog"
+                          "BlowhornPlatformBlog",
+                          "SchedulesPerDay",
+                          "ContentItemsPerDay",
+                          "PendingMediaUploadsPerMember"
                         ],
                         "x-enumDescriptions": {
                           "ComponentsInDesign": "Maximum number of components in a single design; 999999999999 is unlimited.",
@@ -623,7 +656,33 @@ const FeatureSchema: Record<string, unknown> = {
                           "BlowhornPlatformSlack": "The client may publish to Slack; granted when quantity is greater than 0.",
                           "BlowhornPlatformBluesky": "The client may publish to Bluesky; granted when quantity is greater than 0.",
                           "BlowhornPlatformGitHub": "The client may publish to GitHub; granted when quantity is greater than 0.",
-                          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0."
+                          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0.",
+                          "SchedulesPerDay": "Maximum number of schedules an organization may create per UTC day, counting every create since UTC midnight (deleted schedules included) by whoever made it; 999999999999 is unlimited.",
+                          "ContentItemsPerDay": "Maximum number of content items an organization may create per UTC day, counting every create since UTC midnight (deleted items included) by whoever made it; 999999999999 is unlimited.",
+                          "PendingMediaUploadsPerMember": "Maximum number of pending media uploads a member may hold in an organization at once, counting those started by any caller acting for the member; 999999999999 is unlimited."
+                        },
+                        "x-enumTitles": {
+                          "ComponentsInDesign": "Components per design",
+                          "RelationshipsInDesign": "Relationships per design",
+                          "DesignsInWorkspace": "Designs per workspace",
+                          "WorkspacesInOrganization": "Workspaces per organization",
+                          "ImageSizeInDesign": "Image size in a design",
+                          "SizePerDesign": "Size of a design",
+                          "BlowhornProfiles": "Blowhorn posting profiles",
+                          "BlowhornBrowserAutomation": "Blowhorn browser automation",
+                          "BlowhornScheduler": "Blowhorn scheduled publishing",
+                          "BlowhornDevicesPerSeat": "Blowhorn devices per seat",
+                          "BlowhornPlatformLinkedIn": "Blowhorn publishing to LinkedIn",
+                          "BlowhornPlatformX": "Blowhorn publishing to X",
+                          "BlowhornPlatformReddit": "Blowhorn publishing to Reddit",
+                          "BlowhornPlatformHackerNews": "Blowhorn publishing to Hacker News",
+                          "BlowhornPlatformSlack": "Blowhorn publishing to Slack",
+                          "BlowhornPlatformBluesky": "Blowhorn publishing to Bluesky",
+                          "BlowhornPlatformGitHub": "Blowhorn publishing to GitHub",
+                          "BlowhornPlatformBlog": "Blowhorn publishing to a blog",
+                          "SchedulesPerDay": "Schedules created per day",
+                          "ContentItemsPerDay": "Content items created per day",
+                          "PendingMediaUploadsPerMember": "Pending media uploads per member"
                         }
                       },
                       "quantity": {
@@ -771,7 +830,7 @@ const FeatureSchema: Record<string, unknown> = {
         "name": "X-Current-Orgid",
         "in": "header",
         "required": false,
-        "description": "Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, the caller's selected organization applies.",
+        "description": "Organization the call acts in, by ID (a UUID). When present, the server resolves the session organization from it instead of the caller's selected organization, and runs its membership and permission checks there. A caller who is not a live member of the named organization receives the same 404 as an unknown resource. Omitted, a path or query `orgId` the operation takes names the organization when sent; otherwise the caller's selected organization applies when it is not nil; otherwise the server defaults among the caller's live organizations, using the only one when exactly one qualifies. When the call needs an acting organization and several qualify, an operation that declares the OrganizationSelectionRequired response answers 409 `organization_selection_required`. The resolution order is in docs/mcp-operation-contract.md, the organization selector.",
         "schema": {
           "type": "string",
           "minLength": 36,
@@ -1010,7 +1069,10 @@ const FeatureSchema: Record<string, unknown> = {
               "BlowhornPlatformSlack",
               "BlowhornPlatformBluesky",
               "BlowhornPlatformGitHub",
-              "BlowhornPlatformBlog"
+              "BlowhornPlatformBlog",
+              "SchedulesPerDay",
+              "ContentItemsPerDay",
+              "PendingMediaUploadsPerMember"
             ],
             "x-enumDescriptions": {
               "ComponentsInDesign": "Maximum number of components in a single design; 999999999999 is unlimited.",
@@ -1030,7 +1092,33 @@ const FeatureSchema: Record<string, unknown> = {
               "BlowhornPlatformSlack": "The client may publish to Slack; granted when quantity is greater than 0.",
               "BlowhornPlatformBluesky": "The client may publish to Bluesky; granted when quantity is greater than 0.",
               "BlowhornPlatformGitHub": "The client may publish to GitHub; granted when quantity is greater than 0.",
-              "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0."
+              "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0.",
+              "SchedulesPerDay": "Maximum number of schedules an organization may create per UTC day, counting every create since UTC midnight (deleted schedules included) by whoever made it; 999999999999 is unlimited.",
+              "ContentItemsPerDay": "Maximum number of content items an organization may create per UTC day, counting every create since UTC midnight (deleted items included) by whoever made it; 999999999999 is unlimited.",
+              "PendingMediaUploadsPerMember": "Maximum number of pending media uploads a member may hold in an organization at once, counting those started by any caller acting for the member; 999999999999 is unlimited."
+            },
+            "x-enumTitles": {
+              "ComponentsInDesign": "Components per design",
+              "RelationshipsInDesign": "Relationships per design",
+              "DesignsInWorkspace": "Designs per workspace",
+              "WorkspacesInOrganization": "Workspaces per organization",
+              "ImageSizeInDesign": "Image size in a design",
+              "SizePerDesign": "Size of a design",
+              "BlowhornProfiles": "Blowhorn posting profiles",
+              "BlowhornBrowserAutomation": "Blowhorn browser automation",
+              "BlowhornScheduler": "Blowhorn scheduled publishing",
+              "BlowhornDevicesPerSeat": "Blowhorn devices per seat",
+              "BlowhornPlatformLinkedIn": "Blowhorn publishing to LinkedIn",
+              "BlowhornPlatformX": "Blowhorn publishing to X",
+              "BlowhornPlatformReddit": "Blowhorn publishing to Reddit",
+              "BlowhornPlatformHackerNews": "Blowhorn publishing to Hacker News",
+              "BlowhornPlatformSlack": "Blowhorn publishing to Slack",
+              "BlowhornPlatformBluesky": "Blowhorn publishing to Bluesky",
+              "BlowhornPlatformGitHub": "Blowhorn publishing to GitHub",
+              "BlowhornPlatformBlog": "Blowhorn publishing to a blog",
+              "SchedulesPerDay": "Schedules created per day",
+              "ContentItemsPerDay": "Content items created per day",
+              "PendingMediaUploadsPerMember": "Pending media uploads per member"
             }
           },
           "quantity": {
@@ -1093,7 +1181,10 @@ const FeatureSchema: Record<string, unknown> = {
           "BlowhornPlatformSlack",
           "BlowhornPlatformBluesky",
           "BlowhornPlatformGitHub",
-          "BlowhornPlatformBlog"
+          "BlowhornPlatformBlog",
+          "SchedulesPerDay",
+          "ContentItemsPerDay",
+          "PendingMediaUploadsPerMember"
         ],
         "x-enumDescriptions": {
           "ComponentsInDesign": "Maximum number of components in a single design; 999999999999 is unlimited.",
@@ -1113,7 +1204,33 @@ const FeatureSchema: Record<string, unknown> = {
           "BlowhornPlatformSlack": "The client may publish to Slack; granted when quantity is greater than 0.",
           "BlowhornPlatformBluesky": "The client may publish to Bluesky; granted when quantity is greater than 0.",
           "BlowhornPlatformGitHub": "The client may publish to GitHub; granted when quantity is greater than 0.",
-          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0."
+          "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0.",
+          "SchedulesPerDay": "Maximum number of schedules an organization may create per UTC day, counting every create since UTC midnight (deleted schedules included) by whoever made it; 999999999999 is unlimited.",
+          "ContentItemsPerDay": "Maximum number of content items an organization may create per UTC day, counting every create since UTC midnight (deleted items included) by whoever made it; 999999999999 is unlimited.",
+          "PendingMediaUploadsPerMember": "Maximum number of pending media uploads a member may hold in an organization at once, counting those started by any caller acting for the member; 999999999999 is unlimited."
+        },
+        "x-enumTitles": {
+          "ComponentsInDesign": "Components per design",
+          "RelationshipsInDesign": "Relationships per design",
+          "DesignsInWorkspace": "Designs per workspace",
+          "WorkspacesInOrganization": "Workspaces per organization",
+          "ImageSizeInDesign": "Image size in a design",
+          "SizePerDesign": "Size of a design",
+          "BlowhornProfiles": "Blowhorn posting profiles",
+          "BlowhornBrowserAutomation": "Blowhorn browser automation",
+          "BlowhornScheduler": "Blowhorn scheduled publishing",
+          "BlowhornDevicesPerSeat": "Blowhorn devices per seat",
+          "BlowhornPlatformLinkedIn": "Blowhorn publishing to LinkedIn",
+          "BlowhornPlatformX": "Blowhorn publishing to X",
+          "BlowhornPlatformReddit": "Blowhorn publishing to Reddit",
+          "BlowhornPlatformHackerNews": "Blowhorn publishing to Hacker News",
+          "BlowhornPlatformSlack": "Blowhorn publishing to Slack",
+          "BlowhornPlatformBluesky": "Blowhorn publishing to Bluesky",
+          "BlowhornPlatformGitHub": "Blowhorn publishing to GitHub",
+          "BlowhornPlatformBlog": "Blowhorn publishing to a blog",
+          "SchedulesPerDay": "Schedules created per day",
+          "ContentItemsPerDay": "Content items created per day",
+          "PendingMediaUploadsPerMember": "Pending media uploads per member"
         },
         "description": "Enumeration of feature names that can be granted by a plan. A feature is either a cap, where `quantity` is the maximum and 999999999999 denotes unlimited, or a capability, where any `quantity` greater than 0 grants it. A feature a plan does not list is not granted."
       },
@@ -1312,7 +1429,10 @@ const FeatureSchema: Record<string, unknown> = {
                 "BlowhornPlatformSlack",
                 "BlowhornPlatformBluesky",
                 "BlowhornPlatformGitHub",
-                "BlowhornPlatformBlog"
+                "BlowhornPlatformBlog",
+                "SchedulesPerDay",
+                "ContentItemsPerDay",
+                "PendingMediaUploadsPerMember"
               ],
               "x-enumDescriptions": {
                 "ComponentsInDesign": "Maximum number of components in a single design; 999999999999 is unlimited.",
@@ -1332,7 +1452,33 @@ const FeatureSchema: Record<string, unknown> = {
                 "BlowhornPlatformSlack": "The client may publish to Slack; granted when quantity is greater than 0.",
                 "BlowhornPlatformBluesky": "The client may publish to Bluesky; granted when quantity is greater than 0.",
                 "BlowhornPlatformGitHub": "The client may publish to GitHub; granted when quantity is greater than 0.",
-                "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0."
+                "BlowhornPlatformBlog": "The client may publish to a blog; granted when quantity is greater than 0.",
+                "SchedulesPerDay": "Maximum number of schedules an organization may create per UTC day, counting every create since UTC midnight (deleted schedules included) by whoever made it; 999999999999 is unlimited.",
+                "ContentItemsPerDay": "Maximum number of content items an organization may create per UTC day, counting every create since UTC midnight (deleted items included) by whoever made it; 999999999999 is unlimited.",
+                "PendingMediaUploadsPerMember": "Maximum number of pending media uploads a member may hold in an organization at once, counting those started by any caller acting for the member; 999999999999 is unlimited."
+              },
+              "x-enumTitles": {
+                "ComponentsInDesign": "Components per design",
+                "RelationshipsInDesign": "Relationships per design",
+                "DesignsInWorkspace": "Designs per workspace",
+                "WorkspacesInOrganization": "Workspaces per organization",
+                "ImageSizeInDesign": "Image size in a design",
+                "SizePerDesign": "Size of a design",
+                "BlowhornProfiles": "Blowhorn posting profiles",
+                "BlowhornBrowserAutomation": "Blowhorn browser automation",
+                "BlowhornScheduler": "Blowhorn scheduled publishing",
+                "BlowhornDevicesPerSeat": "Blowhorn devices per seat",
+                "BlowhornPlatformLinkedIn": "Blowhorn publishing to LinkedIn",
+                "BlowhornPlatformX": "Blowhorn publishing to X",
+                "BlowhornPlatformReddit": "Blowhorn publishing to Reddit",
+                "BlowhornPlatformHackerNews": "Blowhorn publishing to Hacker News",
+                "BlowhornPlatformSlack": "Blowhorn publishing to Slack",
+                "BlowhornPlatformBluesky": "Blowhorn publishing to Bluesky",
+                "BlowhornPlatformGitHub": "Blowhorn publishing to GitHub",
+                "BlowhornPlatformBlog": "Blowhorn publishing to a blog",
+                "SchedulesPerDay": "Schedules created per day",
+                "ContentItemsPerDay": "Content items created per day",
+                "PendingMediaUploadsPerMember": "Pending media uploads per member"
               }
             },
             "quantity": {
